@@ -1,0 +1,100 @@
+// Sunlit toybox bakery palettes, semantic accents and 8 distinct kart liveries.
+
+export const KART_ROSTER = [
+  { id: 'berry', name: 'Berry Pop', body: '#E63946', accent: '#FFF8EE', trim: '#7F1D1D', hat: 'toque', num: '1', topSpeed: 1.0, accel: 1.0, handling: 1.02 },
+  { id: 'mint', name: 'Mint Fizz', body: '#0D9488', accent: '#F0FDFA', trim: '#134E4A', hat: 'goggles', num: '2', topSpeed: 1.01, accel: 0.99, handling: 1.01 },
+  { id: 'lemon', name: 'Lemon Drop', body: '#EAB308', accent: '#FFFBEB', trim: '#713F12', hat: 'visor', num: '3', topSpeed: 0.99, accel: 1.03, handling: 1.0 },
+  { id: 'blueberry', name: 'Blueberry', body: '#2563EB', accent: '#EFF6FF', trim: '#1E3A8A', hat: 'beret', num: '4', topSpeed: 1.02, accel: 0.98, handling: 0.99 },
+  { id: 'matcha', name: 'Matcha', body: '#16A34A', accent: '#F0FDF4', trim: '#14532D', hat: 'leaf', num: '5', topSpeed: 0.98, accel: 1.02, handling: 1.04 },
+  { id: 'ube', name: 'Ube Swirl', body: '#7C3AED', accent: '#F5F3FF', trim: '#4C1D95', hat: 'dome', num: '6', topSpeed: 1.03, accel: 0.97, handling: 0.98 },
+  { id: 'cocoa', name: 'Cocoa Dash', body: '#92400E', accent: '#FEF3C7', trim: '#451A03', hat: 'cap', num: '7', topSpeed: 1.01, accel: 1.0, handling: 0.97 },
+  { id: 'peach', name: 'Peach Fizz', body: '#EA580C', accent: '#FFF7ED', trim: '#7C2D12', hat: 'helmet', num: '8', topSpeed: 0.99, accel: 1.01, handling: 1.03 },
+];
+
+export const TRACK_THEMES = {
+  countertop: {
+    skyTop: '#2E8BE6',
+    skyHorizon: '#CBEBFF',
+    fogColor: '#DCEEF8',
+    fogNear: 145,
+    fogFar: 320,
+    sunColor: '#FFF6DC',
+    sunIntensity: 2.0,
+    hemiSky: '#CBEAFF',
+    hemiGround: '#C49A6C',
+    tableBase: '#D9AE7E',
+    tableStripe: '#C89864',
+    tileLight: '#FAF2DF',
+    tileAlt: '#C9DFC3',
+    roadBase: '#3A322E',
+    roadLine: '#FFF5DC',
+    curbA: '#E63946',
+    curbB: '#FFFDF8',
+    wallColor: '#F5DEC0',
+    propAccent: '#EC4899',
+  },
+  oven: {
+    skyTop: '#F9B872',
+    skyHorizon: '#FFF0C9',
+    fogColor: '#FCE6BD',
+    fogNear: 115,
+    fogFar: 310,
+    sunColor: '#FFE5B4',
+    sunIntensity: 2.0,
+    hemiSky: '#FFF0D6',
+    hemiGround: '#B67B52',
+    tableBase: '#B89B7E',
+    tableStripe: '#A28568',
+    tileLight: '#FDF1DE',
+    tileAlt: '#EED1AF',
+    roadBase: '#3F3A3D',
+    roadLine: '#FFE7A3',
+    curbA: '#D97706',
+    curbB: '#FFFBEB',
+    wallColor: '#EAC9A4',
+    propAccent: '#DC2626',
+  },
+  jam: {
+    skyTop: '#88D8E6',
+    skyHorizon: '#FFE7EC',
+    fogColor: '#FCE9ED',
+    fogNear: 120,
+    fogFar: 325,
+    sunColor: '#FFF9EC',
+    sunIntensity: 1.85,
+    hemiSky: '#E6F9FF',
+    hemiGround: '#D59FA9',
+    tableBase: '#DCE8CE',
+    tableStripe: '#C6D9B2',
+    tileLight: '#FFF7F9',
+    tileAlt: '#CFE6C6',
+    roadBase: '#463C4A',
+    roadLine: '#FFF2F6',
+    curbA: '#DB2777',
+    curbB: '#FFF5F8',
+    wallColor: '#F8DFE6',
+    propAccent: '#F59E0B',
+  },
+};
+
+export const GLAZE_COLORS = {
+  0: '#94A3B8',
+  1: '#38BDF8',
+  2: '#F59E0B',
+  3: '#EF4444',
+  burn: '#7F1D1D',
+};
+
+export const ITEM_COLORS = {
+  chili: '#EF4444',
+  syrup: '#D97706',
+  croissant: '#CA8A04',
+  whisk: '#0D9488',
+};
+
+export const ITEM_LABELS = {
+  chili: 'Chili Boost',
+  syrup: 'Syrup Jar',
+  croissant: 'Croissant',
+  whisk: 'Whisk Shield',
+};
