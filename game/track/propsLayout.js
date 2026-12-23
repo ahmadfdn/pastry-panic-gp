@@ -27,8 +27,8 @@ export function buildPropsLayout(spline, shortcuts, seed = 1) {
     }
   }
 
-  // Dense both-sides bakery silhouettes (donuts, cupcakes, umbrellas, macarons, jars).
-  const kinds = ['donut', 'cupcake', 'macaron', 'umbrella', 'jar', 'meringue', 'cookieStack'];
+  // Dense both-sides bakery silhouettes (lemon trees, donuts, cupcakes, umbrellas, macarons, cookies).
+  const kinds = ['lemonTree', 'donut', 'cupcake', 'macaron', 'umbrella', 'lemonTree', 'cookieStack'];
   for (let i = 0; i < spline.samples; i += 10) {
     const fr = spline.frames[i];
     for (const side of [-1, 1]) {

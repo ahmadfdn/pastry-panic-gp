@@ -75,7 +75,7 @@ export function updateItemBoxes(state, dt, rng, sound = null) {
       pushEffect(state, 'pickup', box.x, box.y, box.z, '#FDE047', 12);
       if (!kart.item) {
         kart.item = rollComebackItem(kart.place, rng);
-        kart.itemCooldown = 0.6;
+        kart.itemCooldown = 1.05;
         if (kart.isPlayer) {
           state.stats.itemsCollected += 1;
           pushBanner(state, `GOT ${ITEM_LABELS[kart.item].toUpperCase()}`, 'item', 1.15);

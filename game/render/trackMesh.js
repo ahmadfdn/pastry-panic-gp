@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { CURB_WIDTH } from '../core/constants.js';
 import {
-  createBannerTexture, createBoostPadTexture, createCheckerTexture,
+  createAsphaltBumpTexture, createBannerTexture, createBoostPadTexture, createCheckerTexture,
   createCurbTexture, createRoadTexture, createTableTexture, createWoodTexture,
 } from './textures.js';
 
@@ -60,7 +60,10 @@ export function buildTrackMeshes(world, theme) {
 
   const apron = new THREE.Mesh(buildRibbon(spline, -(spline.wallOffset + 0.4), spline.wallOffset + 0.4, -0.04, 1), matDS({ map: createWoodTexture(), roughness: 0.82 }));
   apron.receiveShadow = true;
-  const road = new THREE.Mesh(buildRibbon(spline, -hw, hw, 0.06, 1), matDS({ map: createRoadTexture(theme), roughness: 0.64, metalness: 0.04 }));
+  const road = new THREE.Mesh(
+    buildRibbon(spline, -hw, hw, 0.06, 1),
+    matDS({ map: createRoadTexture(theme), bumpMap: createAsphaltBumpTexture(), bumpScale: 0.09, roughness: 0.54, metalness: 0.08 }),
+  );
   road.receiveShadow = true;
   const curbMat = matDS({ map: createCurbTexture(theme), roughness: 0.48 });
   const leftCurb = new THREE.Mesh(buildRibbon(spline, -(hw + CURB_WIDTH), -hw, 0.11, 1), curbMat);

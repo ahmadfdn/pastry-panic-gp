@@ -32,8 +32,7 @@ const initialTrack = Math.max(0, Math.min(TRACKS.length - 1, Number(params.get('
 const initialSeed = parseQuerySeed(window.location.search);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const viewport = document.getElementById('viewport');
-const setup = createSceneSetup(viewport);
+const setup = createSceneSetup(document.getElementById('viewport'));
 const { scene, camera, renderer } = setup;
 const chaseCam = createChaseCamera(camera);
 const particles = createParticleSystem(scene);
@@ -46,115 +45,65 @@ const clock = createFixedClock();
 const worldRoot = new THREE.Group();
 scene.add(worldRoot);
 
-let state = null;
-let world = null;
-let rng = null;
-let kartRigs = [];
-let trackLights = [];
-let boostTex = null;
-let prevPhase = PHASE.TITLE;
-let timeSec = 0;
+let state = null, world = null, rng = null, kartRigs = [], trackLights = [], boostTex = null;
+let prevPhase = PHASE.TITLE, timeSec = 0;
 
 function clearWorldGroup() {
-  while (worldRoot.children.length > 0) {
-    worldRoot.remove(worldRoot.children[0]);
-  }
-  kartRigs = [];
-  trackLights = [];
-  boostTex = null;
-  itemMeshes.clear();
-  particles.clear();
-  skidMarks.clear();
+  while (worldRoot.children.length > 0) worldRoot.remove(worldRoot.children[0]);
+  kartRigs = []; trackLights = []; boostTex = null;
+  itemMeshes.clear(); particles.clear(); skidMarks.clear();
 }
 
 function loadRace(trackIndex, seed, playerKartId, startPhase = PHASE.COUNTDOWN) {
   clearWorldGroup();
-  const next = resetRace(trackIndex, seed, playerKartId, startPhase);
-  state = next.state;
-  world = next.world;
-  rng = next.rng;
+  ({ state, world, rng } = resetRace(trackIndex, seed, playerKartId, startPhase));
   prevPhase = startPhase;
 
   const theme = TRACK_THEMES[world.trackDef.themeKey] || TRACK_THEMES.countertop;
   setup.applyTheme(theme);
 
   const trackBuilt = buildTrackMeshes(world, theme);
-  trackLights = trackBuilt.lightMeshes;
-  boostTex = trackBuilt.boostTex;
-  worldRoot.add(trackBuilt.group);
-
-  const propsGroup = buildBakeryProps(world.layout);
-  worldRoot.add(propsGroup);
-  worldRoot.add(buildBakeryScenery(theme));
-  worldRoot.add(buildBuntingRopes(world.spline, world.layout.buntingS || []));
-
-  kartRigs = state.karts.map((kart) => {
-    const rig = createKartRig(kart);
-    worldRoot.add(rig.root);
-    return rig;
-  });
+  trackLights = trackBuilt.lightMeshes; boostTex = trackBuilt.boostTex;
+  worldRoot.add(trackBuilt.group, buildBakeryProps(world.layout), buildBakeryScenery(theme), buildBuntingRopes(world.spline, world.layout.buntingS || []));
+  kartRigs = state.karts.map((k) => { const r = createKartRig(k); worldRoot.add(r.root); return r; });
 
   if (shotMode) {
     prepareShotState(shotMode, state, world, rng, () => {
       for (const k of state.karts) skidMarks.recordKart(k);
-      skidMarks.update(0.033);
+      skidMarks.update(0.017);
     });
     const player = state.karts.find((k) => k.isPlayer);
-    if (shotMode === 'finish' && player) {
-      particles.emitConfetti(player.x, player.y, player.z);
-      particles.update(0.18);
-    } else if (shotMode === 'action' && player) {
-      particles.spawn(player.x, player.y + 0.35, player.z, player.driftTier >= 2 ? '#F59E0B' : '#38BDF8', 18, 8, 5, 0.7);
-      particles.update(0.06);
-    } else if (shotMode === 'item') {
+    if (shotMode === 'finish' && player) { particles.emitConfetti(player.x, player.y, player.z); particles.update(0.18); }
+    else if (shotMode === 'action' && player) { particles.spawn(player.x, player.y + 0.35, player.z, player.driftTier >= 2 ? '#F59E0B' : '#38BDF8', 18, 8, 5, 0.7); particles.update(0.06); }
+    else if (shotMode === 'item') {
       const victim = state.karts.find((k) => k.spinTimer > 0);
       if (victim) particles.spawn(victim.x, victim.y + 0.8, victim.z, '#F59E0B', 20, 10, 8, 0.65);
       particles.update(0.08);
     }
   }
-
   chaseCam.snapTo(state, world);
   syncAllVisuals(0.016);
   updateUi();
 }
 
 const hud = createHudController(document.getElementById('hudRoot'), {
-  onUseItem: () => input.queueItem(),
-  onCamera: () => input.queueCamera(),
-  onMute: () => input.queueMute(),
-  onPause: () => input.queuePause(),
+  onUseItem: () => input.queueItem(), onCamera: () => input.queueCamera(),
+  onMute: () => input.queueMute(), onPause: () => input.queuePause(),
 });
 const minimap = createMinimap(hud.minimapCanvas);
 
 const titleView = createTitleView(document.getElementById('titleRoot'), {
-  onSelectTrack: (idx) => {
-    sound.unlock();
-    loadRace(idx, state.seed, state.playerKartId, PHASE.TITLE);
-  },
-  onSelectKart: (kartId) => {
-    sound.unlock();
-    loadRace(state.trackIndex, state.seed, kartId, PHASE.TITLE);
-  },
-  onStart: (idx, kartId) => {
-    sound.unlock();
-    loadRace(idx, state.seed + 1, kartId, PHASE.COUNTDOWN);
-  },
+  onSelectTrack: (idx) => { sound.unlock(); loadRace(idx, state.seed, state.playerKartId, PHASE.TITLE); },
+  onSelectKart: (id) => { sound.unlock(); loadRace(state.trackIndex, state.seed, id, PHASE.TITLE); },
+  onStart: (idx, id) => { sound.unlock(); loadRace(idx, state.seed + 1, id, PHASE.COUNTDOWN); },
 });
-
 const pauseView = createPauseOverlay(document.getElementById('pauseRoot'), {
-  onResume: () => {
-    if (state.phase === PHASE.PAUSED) state.phase = prevPhase;
-    updateUi();
-  },
+  onResume: () => { if (state.phase === PHASE.PAUSED) state.phase = prevPhase; updateUi(); },
   onRestart: () => loadRace(state.trackIndex, state.seed + 1, state.playerKartId, PHASE.COUNTDOWN),
   onMenu: () => loadRace(state.trackIndex, state.seed, state.playerKartId, PHASE.TITLE),
 });
-
 const resultsView = createResultsView(document.getElementById('resultsRoot'), {
-  onNextTrack: () => {
-    const nextIdx = (state.trackIndex + 1) % TRACKS.length;
-    loadRace(nextIdx, state.seed + 1, state.playerKartId, PHASE.COUNTDOWN);
-  },
+  onNextTrack: () => loadRace((state.trackIndex + 1) % TRACKS.length, state.seed + 1, state.playerKartId, PHASE.COUNTDOWN),
   onRetry: () => loadRace(state.trackIndex, state.seed + 1, state.playerKartId, PHASE.COUNTDOWN),
   onMenu: () => loadRace(state.trackIndex, state.seed, state.playerKartId, PHASE.TITLE),
 });
@@ -162,20 +111,9 @@ const resultsView = createResultsView(document.getElementById('resultsRoot'), {
 function updateUi() {
   titleView.setVisible(state.phase === PHASE.TITLE);
   pauseView.setVisible(state.phase === PHASE.PAUSED);
-  if (state.phase === PHASE.FINISHED) resultsView.show(state);
-  else resultsView.hide();
+  if (state.phase === PHASE.FINISHED) resultsView.show(state); else resultsView.hide();
   hud.update(state, world.trackDef.name, sound.isMuted());
-  if (!document.getElementById('hudLayer').hidden) {
-    minimap.draw(state, world);
-  }
-}
-
-function drainEffects() {
-  while (state.effects.length > 0) {
-    const fx = state.effects.shift();
-    if (fx.kind === 'confetti') particles.emitConfetti(fx.x, fx.y, fx.z);
-    else particles.spawn(fx.x, fx.y, fx.z, fx.color, fx.count);
-  }
+  if (!document.getElementById('hudLayer').hidden) minimap.draw(state, world);
 }
 
 function syncCountdownLights() {
@@ -183,36 +121,24 @@ function syncCountdownLights() {
     const mat = trackLights[i].material;
     if (state.phase === PHASE.COUNTDOWN) {
       const lit = Math.ceil(state.countdownTimer) <= 3 - i;
-      mat.emissive.set(lit ? '#EF4444' : '#000000');
-      mat.emissiveIntensity = lit ? 1.8 : 0.1;
+      mat.emissive.set(lit ? '#EF4444' : '#000000'); mat.emissiveIntensity = lit ? 1.8 : 0.1;
     } else if (state.phase === PHASE.RACING && state.raceTime < 1.5) {
-      mat.emissive.set('#22C55E');
-      mat.emissiveIntensity = 1.8;
+      mat.emissive.set('#22C55E'); mat.emissiveIntensity = 1.8;
     } else if (state.phase === PHASE.FINISHED) {
-      const winColors = ['#22C55E', '#FBBF24', '#22C55E'];
-      mat.emissive.set(winColors[i % 3]);
-      mat.emissiveIntensity = 1.6;
-    } else {
-      mat.emissiveIntensity = 0.05;
-    }
+      mat.emissive.set(['#22C55E', '#FBBF24', '#22C55E'][i % 3]); mat.emissiveIntensity = 1.6;
+    } else mat.emissiveIntensity = 0.05;
   }
 }
 
 function syncAllVisuals(dt) {
-  for (let i = 0; i < state.karts.length; i++) {
-    syncKartRig(kartRigs[i], state.karts[i], timeSec);
-  }
+  for (let i = 0; i < state.karts.length; i++) syncKartRig(kartRigs[i], state.karts[i], timeSec);
   itemMeshes.sync(state, timeSec);
   syncCountdownLights();
-  if (boostTex && !reducedMotion) {
-    boostTex.offset.y = -(timeSec * 0.9) % 1;
-  }
-  particles.update(dt);
-  skidMarks.update(dt);
+  if (boostTex && !reducedMotion) boostTex.offset.y = -(timeSec * 0.9) % 1;
+  particles.update(dt); skidMarks.update(dt);
   chaseCam.update(state, world, dt, timeSec, reducedMotion);
 }
 
-// Public read-only debug hook for automated browser playtesting.
 window.__PASTRY_GP__ = {
   getState: () => state,
   startRace: (t = 0) => loadRace(t, initialSeed, state.playerKartId, PHASE.COUNTDOWN),
@@ -223,50 +149,35 @@ titleView.setSelection(initialTrack, 'berry');
 
 function frame(nowMs) {
   requestAnimationFrame(frame);
-  if (shotMode) {
-    renderer.render(scene, camera);
-    return;
-  }
-
+  if (shotMode) { renderer.render(scene, camera); return; }
   const meta = input.consumeMeta();
   if (meta.mute) sound.toggleMute();
   if (meta.camera) chaseCam.cycleMode();
   if (meta.pause) {
-    if (state.phase === PHASE.RACING || state.phase === PHASE.COUNTDOWN) {
-      prevPhase = state.phase;
-      state.phase = PHASE.PAUSED;
-    } else if (state.phase === PHASE.PAUSED) {
-      state.phase = prevPhase;
-    }
+    if (state.phase === PHASE.RACING || state.phase === PHASE.COUNTDOWN) { prevPhase = state.phase; state.phase = PHASE.PAUSED; }
+    else if (state.phase === PHASE.PAUSED) state.phase = prevPhase;
   }
-
   let stepped = false;
   const beforePhase = state.phase;
   clock.advance(nowMs, (dt) => {
-    stepped = true;
-    timeSec += dt;
-    const drive = input.readDrive();
-    stepRaceSimulation(state, world, rng, drive, dt, sound);
-    drainEffects();
-    const player = state.karts.find((k) => k.isPlayer);
-    if (player) {
-      if (!reducedMotion) skidMarks.recordKart(player);
-      if (player.drifting && player.driftTier > 0 && !reducedMotion) {
-        particles.spawn(player.x, player.y + 0.25, player.z, player.driftTier === 3 ? '#EF4444' : player.driftTier === 2 ? '#F59E0B' : '#38BDF8', 1, 4, 2, 0.28);
+    stepped = true; timeSec += dt;
+    stepRaceSimulation(state, world, rng, input.readDrive(), dt, sound);
+    while (state.effects.length > 0) {
+      const fx = state.effects.shift();
+      if (fx.kind === 'confetti') particles.emitConfetti(fx.x, fx.y, fx.z);
+      else particles.spawn(fx.x, fx.y, fx.z, fx.color, fx.count);
+    }
+    const p = state.karts.find((k) => k.isPlayer);
+    if (p) {
+      if (!reducedMotion) skidMarks.recordKart(p);
+      if (p.drifting && p.driftTier > 0 && !reducedMotion) {
+        particles.spawn(p.x, p.y + 0.25, p.z, p.driftTier === 3 ? '#EF4444' : p.driftTier === 2 ? '#F59E0B' : '#38BDF8', 1, 4, 2, 0.28);
       }
-      sound.updateDrive(Math.abs(player.speed) / 42, player.drifting, state.phase === PHASE.RACING);
+      sound.updateDrive(Math.abs(p.speed) / 42, p.drifting, state.phase === PHASE.RACING);
     }
-    if (beforePhase !== PHASE.FINISHED && state.phase === PHASE.FINISHED && player) {
-      particles.emitConfetti(player.x, player.y, player.z);
-    }
+    if (beforePhase !== PHASE.FINISHED && state.phase === PHASE.FINISHED && p) particles.emitConfetti(p.x, p.y, p.z);
   });
-
-  if (!stepped && state.phase === PHASE.TITLE) {
-    timeSec += 0.016;
-  }
-  syncAllVisuals(0.016);
-  updateUi();
-  renderer.render(scene, camera);
+  if (!stepped && state.phase === PHASE.TITLE) timeSec += 0.016;
+  syncAllVisuals(0.016); updateUi(); renderer.render(scene, camera);
 }
-
 requestAnimationFrame(frame);

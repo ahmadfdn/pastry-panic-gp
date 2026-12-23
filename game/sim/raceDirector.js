@@ -22,8 +22,7 @@ export function buildRaceWorld(trackIndex, seed = 1) {
   const spline = buildTrackSpline(trackDef);
   const shortcuts = buildShortcuts(spline);
   const zones = buildSurfaceZones(spline);
-  const layout = buildPropsLayout(spline, shortcuts, seed);
-  return { trackDef, spline, shortcuts, zones, layout };
+  return { trackDef, spline, shortcuts, zones, layout: buildPropsLayout(spline, shortcuts, seed) };
 }
 
 export function resetRace(trackIndex = 0, seed = 1, playerKartId = 'berry', startPhase = PHASE.COUNTDOWN) {
@@ -40,48 +39,30 @@ export function resetRace(trackIndex = 0, seed = 1, playerKartId = 'berry', star
 
 export function stepRaceSimulation(state, world, rng, playerInput, dt, sound = null, options = {}) {
   tickBanners(state, dt);
-
-  if (state.phase === PHASE.TITLE || state.phase === PHASE.PAUSED) {
-    return;
-  }
+  if (state.phase === PHASE.TITLE || state.phase === PHASE.PAUSED) return;
 
   if (state.phase === PHASE.COUNTDOWN) {
     const prevBeat = Math.ceil(state.countdownTimer);
     state.countdownTimer = Math.max(0, state.countdownTimer - dt);
     const nextBeat = Math.ceil(state.countdownTimer);
-    if (nextBeat !== prevBeat && nextBeat > 0) {
-      state.countdownBeat = nextBeat;
-      if (sound) sound.playCountdown(false);
-    }
+    if (nextBeat !== prevBeat && nextBeat > 0) { state.countdownBeat = nextBeat; if (sound) sound.playCountdown(false); }
     if (state.countdownTimer <= 0) {
-      state.countdownBeat = 0;
-      state.phase = PHASE.RACING;
-      pushBanner(state, 'GO!', 'go', 1.0);
-      if (sound) sound.playCountdown(true);
+      state.countdownBeat = 0; state.phase = PHASE.RACING;
+      pushBanner(state, 'GO!', 'go', 1.0); if (sound) sound.playCountdown(true);
     }
     return;
   }
 
-  if (state.phase === PHASE.RACING) {
-    state.raceTime += dt;
-  }
+  if (state.phase === PHASE.RACING) state.raceTime += dt;
 
   for (const kart of state.karts) {
-    const useAutopilot = !kart.isPlayer || kart.finished || Boolean(options.playerAutopilot);
-    const input = useAutopilot ? computeAiInput(kart, world, state) : playerInput;
-
-    if (state.phase === PHASE.RACING && !kart.finished) {
-      kart.currentLapTime += dt;
-    }
-
-    if (input.useItem && kart.item) {
-      useKartItem(kart, state, sound);
-    }
+    const input = (!kart.isPlayer || kart.finished || options.playerAutopilot) ? computeAiInput(kart, world, state) : playerInput;
+    if (state.phase === PHASE.RACING && !kart.finished) kart.currentLapTime += dt;
+    if (input.useItem && kart.item) useKartItem(kart, state, sound);
 
     const surf = stepKartPhysics(kart, input, dt, world, state, sound);
     resolveWallCollision(kart, world.spline, world.shortcuts);
     const progress = updateKartProgress(kart, world.spline, surf);
-
     if (kart.isPlayer) state.wrongWay = kart.wrongWay;
 
     if (progress.lapCompleted && kart.isPlayer && !progress.finishedNow) {
@@ -89,19 +70,14 @@ export function stepRaceSimulation(state, world, rng, playerInput, dt, sound = n
       pushBanner(state, nextLap === state.totalLaps ? 'FINAL LAP!' : `LAP ${nextLap}/${state.totalLaps}`, 'lap', 1.5);
       if (sound) sound.playLap(nextLap === state.totalLaps);
     }
-
     if (progress.finishedNow) {
-      kart.finishTime = state.raceTime;
-      state.finishedCount += 1;
+      kart.finishTime = state.raceTime; state.finishedCount += 1;
       if (kart.isPlayer) {
         const standings = computeStandings(state.karts);
         const myRow = standings.find((r) => r.isPlayer);
         state.results = {
-          place: myRow ? myRow.place : 1,
-          totalTime: kart.finishTime,
-          bestLap: kart.bestLap ?? kart.finishTime / state.totalLaps,
-          standings,
-          stats: { ...state.stats },
+          place: myRow ? myRow.place : 1, totalTime: kart.finishTime,
+          bestLap: kart.bestLap ?? kart.finishTime / state.totalLaps, standings, stats: { ...state.stats },
         };
         state.phase = PHASE.FINISHED;
         if (sound) sound.playFinish(state.results.place);
@@ -111,11 +87,9 @@ export function stepRaceSimulation(state, world, rng, playerInput, dt, sound = n
 
   resolveKartCollisions(state.karts, (a, b) => {
     if (a.shieldTimer > 0 && b.shieldTimer <= 0 && triggerSingleSpin(b, state, 'whisk', sound)) {
-      a.hitsLanded += 1;
-      if (a.isPlayer) state.stats.hitsLanded += 1;
+      a.hitsLanded += 1; if (a.isPlayer) state.stats.hitsLanded += 1;
     } else if (b.shieldTimer > 0 && a.shieldTimer <= 0 && triggerSingleSpin(a, state, 'whisk', sound)) {
-      b.hitsLanded += 1;
-      if (b.isPlayer) state.stats.hitsLanded += 1;
+      b.hitsLanded += 1; if (b.isPlayer) state.stats.hitsLanded += 1;
     }
   });
 
@@ -124,8 +98,8 @@ export function stepRaceSimulation(state, world, rng, playerInput, dt, sound = n
 
   const standings = computeStandings(state.karts);
   for (const row of standings) {
-    const kart = state.karts.find((k) => k.id === row.id);
-    if (kart) kart.place = row.place;
+    const k = state.karts.find((it) => it.id === row.id);
+    if (k) k.place = row.place;
   }
   if (state.phase === PHASE.FINISHED && state.results) {
     state.results.standings = standings;

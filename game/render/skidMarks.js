@@ -1,51 +1,51 @@
-// Pooled 3D asphalt drift skid marks and glowing Glaze Heat tire trails.
+// Zero-alloc continuous 3D ribbon trails for Glaze Heat drifts and Sugar Surge boosts.
 
 import * as THREE from 'three';
 import { GLAZE_COLORS } from '../core/palette.js';
 
-const MAX_MARKS = 220;
+const MAX_SEGS = 280;
 
 export function createSkidMarks(scene) {
-  const geo = new THREE.PlaneGeometry(0.46, 2.25);
-  geo.rotateX(-Math.PI / 2);
+  const outerGeo = new THREE.PlaneGeometry(0.56, 2.4);
+  outerGeo.rotateX(-Math.PI / 2);
+  const coreGeo = new THREE.PlaneGeometry(0.24, 2.4);
+  coreGeo.rotateX(-Math.PI / 2);
   const pool = [];
-  for (let i = 0; i < MAX_MARKS; i++) {
-    const mat = new THREE.MeshBasicMaterial({
-      color: '#1C1410',
-      transparent: true,
-      opacity: 0.72,
-      depthWrite: false,
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.visible = false;
-    scene.add(mesh);
-    pool.push({ mesh, mat, life: 0 });
+  for (let i = 0; i < MAX_SEGS; i++) {
+    const g = new THREE.Group();
+    const oMat = new THREE.MeshBasicMaterial({ color: '#1C1410', transparent: true, opacity: 0.55, depthWrite: false });
+    const cMat = new THREE.MeshBasicMaterial({ color: '#38BDF8', transparent: true, opacity: 0.85, depthWrite: false });
+    const outer = new THREE.Mesh(outerGeo, oMat);
+    const core = new THREE.Mesh(coreGeo, cMat);
+    core.position.y = 0.015;
+    g.add(outer, core);
+    g.visible = false;
+    scene.add(g);
+    pool.push({ group: g, oMat, cMat, life: 0 });
   }
   let cursor = 0;
 
-  function stamp(x, y, z, heading, color = '#1C1410', opacity = 0.68) {
+  function stamp(x, y, z, heading, coreCol, outerCol, op) {
     const m = pool[cursor];
-    cursor = (cursor + 1) % MAX_MARKS;
-    m.mesh.position.set(x, y + 0.08, z);
-    m.mesh.rotation.y = heading;
-    m.mat.color.set(color);
-    m.mat.opacity = opacity;
-    m.mesh.visible = true;
-    m.life = 2.8;
+    cursor = (cursor + 1) % MAX_SEGS;
+    m.group.position.set(x, y + 0.09, z);
+    m.group.rotation.y = heading;
+    m.oMat.color.set(outerCol); m.oMat.opacity = op * 0.55;
+    m.cMat.color.set(coreCol); m.cMat.opacity = op;
+    m.group.visible = true;
+    m.life = 2.4;
   }
 
   function recordKart(kart) {
     if (!kart.drifting && kart.boostTimer <= 0.1) return;
-    const fx = Math.sin(kart.heading);
-    const fz = Math.cos(kart.heading);
-    const rx = -fz;
-    const rz = fx;
-    const col = kart.driftTier > 0 ? GLAZE_COLORS[kart.driftTier] : (kart.boostTimer > 0.1 ? '#F59E0B' : '#1E1610');
-    const op = kart.driftTier > 0 ? 0.85 : 0.56;
-    for (const side of [-0.94, 0.94]) {
-      const wx = kart.x - fx * 0.9 + rx * side;
-      const wz = kart.z - fz * 0.9 + rz * side;
-      stamp(wx, kart.y, wz, kart.heading, col, op);
+    const fx = Math.sin(kart.heading), fz = Math.cos(kart.heading);
+    const rx = -fz, rz = fx;
+    const isBoost = kart.boostTimer > 0.1;
+    const coreCol = kart.driftTier > 0 ? GLAZE_COLORS[kart.driftTier] : (isBoost ? '#FDE047' : '#38BDF8');
+    const outerCol = isBoost ? '#EA580C' : '#1E1610';
+    const op = kart.driftTier > 0 || isBoost ? 0.86 : 0.55;
+    for (const side of [-0.96, 0.96]) {
+      stamp(kart.x - fx * 0.9 + rx * side, kart.y, kart.z - fz * 0.9 + rz * side, kart.heading, coreCol, outerCol, op);
     }
   }
 
@@ -53,19 +53,16 @@ export function createSkidMarks(scene) {
     for (const m of pool) {
       if (m.life <= 0) continue;
       m.life -= dt;
-      if (m.life <= 0) {
-        m.mesh.visible = false;
-      } else if (m.life < 0.7) {
-        m.mat.opacity = Math.max(0, m.life / 0.7) * 0.65;
+      if (m.life <= 0) m.group.visible = false;
+      else if (m.life < 0.7) {
+        const f = Math.max(0, m.life / 0.7);
+        m.cMat.opacity = f * 0.8; m.oMat.opacity = f * 0.45;
       }
     }
   }
 
   function clear() {
-    for (const m of pool) {
-      m.life = 0;
-      m.mesh.visible = false;
-    }
+    for (const m of pool) { m.life = 0; m.group.visible = false; }
   }
 
   return { recordKart, update, clear };

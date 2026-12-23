@@ -62,8 +62,9 @@ export function createHudController(rootEl, handlers) {
     glazeFill.style.transform = `scaleX(${ratio.toFixed(3)})`;
     let label = 'READY', col = GLAZE_COLORS[0];
     if (p.spinTimer > 0) { label = 'SPIN 1×'; col = GLAZE_COLORS.burn; }
-    else if (p.boostTimer > 0) { label = 'SURGE!'; col = '#F97316'; }
+    else if (p.boostTimer > 0) { label = p.drafting ? 'SURGE + DRAFT' : 'SURGE!'; col = '#F97316'; }
     else if (p.driftTier > 0) { label = `TIER ${p.driftTier}`; col = GLAZE_COLORS[p.driftTier]; }
+    else if (p.drafting) { label = 'SLIPSTREAM'; col = '#0EA5E9'; }
     else if (p.drifting) { label = 'HEATING'; col = '#38BDF8'; }
     glazeState.textContent = label; glazeFill.style.backgroundColor = col;
 
