@@ -13,11 +13,11 @@ export const KART_ROSTER = [
 
 export const TRACK_THEMES = {
   countertop: {
-    skyTop: '#2E8BE6',
-    skyHorizon: '#CBEBFF',
+    skyTop: '#1D7AD8',
+    skyHorizon: '#9BD7FF',
     fogColor: '#DCEEF8',
-    fogNear: 145,
-    fogFar: 320,
+    fogNear: 185,
+    fogFar: 380,
     sunColor: '#FFF6DC',
     sunIntensity: 2.0,
     hemiSky: '#CBEAFF',

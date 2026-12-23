@@ -7,12 +7,15 @@ import { PHASE } from './core/constants.js';
 import { TRACK_THEMES } from './core/palette.js';
 import { parseQuerySeed } from './core/rng.js';
 import { buildBakeryProps } from './render/bakeryProps.js';
+import { buildBuntingRopes } from './render/bunting.js';
 import { createChaseCamera } from './render/chaseCamera.js';
 import { createItemMeshManager } from './render/itemMesh.js';
 import { createKartRig, syncKartRig } from './render/kartMesh.js';
 import { createMinimap } from './render/minimap.js';
 import { createParticleSystem } from './render/particles.js';
+import { buildBakeryScenery } from './render/scenery.js';
 import { createSceneSetup } from './render/sceneSetup.js';
+import { createSkidMarks } from './render/skidMarks.js';
 import { buildTrackMeshes } from './render/trackMesh.js';
 import { resetRace, stepRaceSimulation } from './sim/raceDirector.js';
 import { prepareShotState } from './sim/snapshot.js';
@@ -34,6 +37,7 @@ const setup = createSceneSetup(viewport);
 const { scene, camera, renderer } = setup;
 const chaseCam = createChaseCamera(camera);
 const particles = createParticleSystem(scene);
+const skidMarks = createSkidMarks(scene);
 const itemMeshes = createItemMeshManager(scene);
 const input = createInputController();
 const sound = createSoundEngine();
@@ -60,6 +64,7 @@ function clearWorldGroup() {
   boostTex = null;
   itemMeshes.clear();
   particles.clear();
+  skidMarks.clear();
 }
 
 function loadRace(trackIndex, seed, playerKartId, startPhase = PHASE.COUNTDOWN) {
@@ -80,6 +85,8 @@ function loadRace(trackIndex, seed, playerKartId, startPhase = PHASE.COUNTDOWN) 
 
   const propsGroup = buildBakeryProps(world.layout);
   worldRoot.add(propsGroup);
+  worldRoot.add(buildBakeryScenery(theme));
+  worldRoot.add(buildBuntingRopes(world.spline, world.layout.buntingS || []));
 
   kartRigs = state.karts.map((kart) => {
     const rig = createKartRig(kart);
@@ -88,15 +95,17 @@ function loadRace(trackIndex, seed, playerKartId, startPhase = PHASE.COUNTDOWN) 
   });
 
   if (shotMode) {
-    prepareShotState(shotMode, state, world, rng);
-    if (shotMode === 'finish') {
-      const player = state.karts.find((k) => k.isPlayer);
-      if (player) particles.emitConfetti(player.x, player.y, player.z);
+    prepareShotState(shotMode, state, world, rng, () => {
+      for (const k of state.karts) skidMarks.recordKart(k);
+      skidMarks.update(0.033);
+    });
+    const player = state.karts.find((k) => k.isPlayer);
+    if (shotMode === 'finish' && player) {
+      particles.emitConfetti(player.x, player.y, player.z);
       particles.update(0.18);
-    } else if (shotMode === 'action') {
-      const player = state.karts.find((k) => k.isPlayer);
-      if (player) particles.spawn(player.x, player.y + 0.35, player.z, '#F59E0B', 18, 9, 6, 0.7);
-      particles.update(0.08);
+    } else if (shotMode === 'action' && player) {
+      particles.spawn(player.x, player.y + 0.35, player.z, player.driftTier >= 2 ? '#F59E0B' : '#38BDF8', 18, 8, 5, 0.7);
+      particles.update(0.06);
     } else if (shotMode === 'item') {
       const victim = state.karts.find((k) => k.spinTimer > 0);
       if (victim) particles.spawn(victim.x, victim.y + 0.8, victim.z, '#F59E0B', 20, 10, 8, 0.65);
@@ -199,6 +208,7 @@ function syncAllVisuals(dt) {
     boostTex.offset.y = -(timeSec * 0.9) % 1;
   }
   particles.update(dt);
+  skidMarks.update(dt);
   chaseCam.update(state, world, dt, timeSec, reducedMotion);
 }
 
@@ -240,6 +250,7 @@ function frame(nowMs) {
     drainEffects();
     const player = state.karts.find((k) => k.isPlayer);
     if (player) {
+      if (!reducedMotion) skidMarks.recordKart(player);
       if (player.drifting && player.driftTier > 0 && !reducedMotion) {
         particles.spawn(player.x, player.y + 0.25, player.z, player.driftTier === 3 ? '#EF4444' : player.driftTier === 2 ? '#F59E0B' : '#38BDF8', 1, 4, 2, 0.28);
       }

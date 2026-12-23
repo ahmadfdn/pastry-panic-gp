@@ -13,166 +13,70 @@ const ITEM_SVGS = {
 };
 
 export function createHudController(rootEl, handlers) {
-  rootEl.innerHTML = `
-    <div class="hud-layer" id="hudLayer" hidden>
-      <div class="hud-top-left hud-card">
-        <div class="hud-pos-block">
-          <span class="hud-kicker">POS</span>
-          <strong class="hud-pos-val" id="hudPos">1ST</strong>
-          <span class="hud-pos-of">/8</span>
-        </div>
-        <div class="hud-divider"></div>
-        <div class="hud-meta-col">
-          <div class="hud-stat-row"><span class="hud-kicker">LAP</span><strong id="hudLap">1/3</strong></div>
-          <div class="hud-stat-row"><span class="hud-kicker">TIME</span><strong id="hudTime">00:00.0</strong></div>
-        </div>
-      </div>
+  rootEl.innerHTML = `<div class="hud-layer" id="hudLayer" hidden>
+<div class="hud-top-left hud-card"><div class="hud-pos-block"><span class="hud-kicker">POS</span><strong class="hud-pos-val" id="hudPos">1ST</strong><span class="hud-pos-of">/8</span></div><div class="hud-divider"></div><div class="hud-meta-col"><div class="hud-stat-row"><span class="hud-kicker">LAP</span><strong id="hudLap">1/3</strong></div><div class="hud-stat-row"><span class="hud-kicker">TIME</span><strong id="hudTime">00:00.0</strong></div></div></div>
+<button type="button" class="hud-item-card hud-card" id="hudItemBtn" aria-label="Use item"><span class="hud-item-icon" id="hudItemIcon">${ITEM_SVGS.empty}</span><span class="hud-item-meta"><span class="hud-kicker" id="hudItemName">NO ITEM</span><span class="hud-keycap">E / CLICK</span></span></button>
+<div class="hud-top-right"><div class="hud-card hud-map-card"><canvas id="minimapCanvas" width="136" height="104" aria-label="Track minimap"></canvas><span class="hud-map-label" id="hudTrackName">Countertop Classic</span></div><div class="hud-tool-row"><button type="button" class="hud-icon-btn" id="btnCam" title="Camera (C)" aria-label="Toggle camera"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button type="button" class="hud-icon-btn" id="btnMute" title="Sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button><button type="button" class="hud-icon-btn" id="btnPause" title="Pause (P)" aria-label="Pause race"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button></div></div>
+<div class="hud-countdown" id="hudCountdown" hidden>3</div>
+<div class="hud-banner-wrap" id="hudBanners" aria-live="polite"></div>
+<div class="hud-bottom-left hud-hints"><span><kbd>WASD</kbd> Drive</span><span><kbd>SHIFT</kbd> Drift Glaze</span><span><kbd>E</kbd> Item</span><span><kbd>R</kbd> Rescue</span></div>
+<div class="hud-bottom-right hud-card hud-gauge-card"><div class="hud-speed-row"><strong class="hud-speed-val" id="hudSpeed">0</strong><span class="hud-kicker">KM/H</span></div><div class="glaze-head"><span class="hud-kicker">GLAZE HEAT</span><span class="glaze-state" id="hudGlazeState">READY</span></div><div class="glaze-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="hudGlazeBarWrap"><div class="glaze-fill" id="hudGlazeFill"></div><span class="glaze-tick t1"></span><span class="glaze-tick t2"></span><span class="glaze-tick t3"></span></div><div class="glaze-ticks-label"><span>T1</span><span>T2</span><span>T3</span><span>BURN</span></div></div>
+</div>`;
 
-      <button type="button" class="hud-item-card hud-card" id="hudItemBtn" aria-label="Use item">
-        <span class="hud-item-icon" id="hudItemIcon">${ITEM_SVGS.empty}</span>
-        <span class="hud-item-meta">
-          <span class="hud-kicker" id="hudItemName">NO ITEM</span>
-          <span class="hud-keycap">E / CLICK</span>
-        </span>
-      </button>
-
-      <div class="hud-top-right">
-        <div class="hud-card hud-map-card">
-          <canvas id="minimapCanvas" width="136" height="104" aria-label="Track minimap"></canvas>
-          <span class="hud-map-label" id="hudTrackName">Countertop Classic</span>
-        </div>
-        <div class="hud-tool-row">
-          <button type="button" class="hud-icon-btn" id="btnCam" title="Camera (C)" aria-label="Toggle camera">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>
-          </button>
-          <button type="button" class="hud-icon-btn" id="btnMute" title="Sound (M)" aria-label="Toggle sound">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
-          </button>
-          <button type="button" class="hud-icon-btn" id="btnPause" title="Pause (P)" aria-label="Pause race">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-          </button>
-        </div>
-      </div>
-
-      <div class="hud-countdown" id="hudCountdown" hidden>3</div>
-      <div class="hud-banner-wrap" id="hudBanners" aria-live="polite"></div>
-
-      <div class="hud-bottom-left hud-hints">
-        <span><kbd>WASD</kbd> Drive</span>
-        <span><kbd>SHIFT</kbd> Drift Glaze</span>
-        <span><kbd>E</kbd> Item</span>
-        <span><kbd>R</kbd> Rescue</span>
-      </div>
-
-      <div class="hud-bottom-right hud-card hud-gauge-card">
-        <div class="hud-speed-row">
-          <strong class="hud-speed-val" id="hudSpeed">0</strong>
-          <span class="hud-kicker">KM/H</span>
-        </div>
-        <div class="glaze-head">
-          <span class="hud-kicker">GLAZE HEAT</span>
-          <span class="glaze-state" id="hudGlazeState">READY</span>
-        </div>
-        <div class="glaze-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="hudGlazeBarWrap">
-          <div class="glaze-fill" id="hudGlazeFill"></div>
-          <span class="glaze-tick t1"></span>
-          <span class="glaze-tick t2"></span>
-          <span class="glaze-tick t3"></span>
-        </div>
-        <div class="glaze-ticks-label"><span>T1</span><span>T2</span><span>T3</span><span>BURN</span></div>
-      </div>
-    </div>
-  `;
-
-  const layer = rootEl.querySelector('#hudLayer');
-  const posEl = rootEl.querySelector('#hudPos');
-  const lapEl = rootEl.querySelector('#hudLap');
-  const timeEl = rootEl.querySelector('#hudTime');
-  const itemBtn = rootEl.querySelector('#hudItemBtn');
-  const itemIcon = rootEl.querySelector('#hudItemIcon');
-  const itemName = rootEl.querySelector('#hudItemName');
-  const trackNameEl = rootEl.querySelector('#hudTrackName');
-  const countdownEl = rootEl.querySelector('#hudCountdown');
-  const bannersEl = rootEl.querySelector('#hudBanners');
-  const speedEl = rootEl.querySelector('#hudSpeed');
-  const glazeState = rootEl.querySelector('#hudGlazeState');
-  const glazeFill = rootEl.querySelector('#hudGlazeFill');
-  const minimapCanvas = rootEl.querySelector('#minimapCanvas');
-  const muteBtn = rootEl.querySelector('#btnMute');
+  const $ = (id) => rootEl.querySelector(`#${id}`);
+  const layer = $('hudLayer'), posEl = $('hudPos'), lapEl = $('hudLap'), timeEl = $('hudTime');
+  const itemBtn = $('hudItemBtn'), itemIcon = $('hudItemIcon'), itemName = $('hudItemName');
+  const trackNameEl = $('hudTrackName'), countdownEl = $('hudCountdown'), bannersEl = $('hudBanners');
+  const speedEl = $('hudSpeed'), glazeState = $('hudGlazeState'), glazeFill = $('hudGlazeFill');
+  const minimapCanvas = $('minimapCanvas'), muteBtn = $('btnMute');
 
   itemBtn.addEventListener('click', () => handlers.onUseItem());
-  rootEl.querySelector('#btnCam').addEventListener('click', () => handlers.onCamera());
+  $('btnCam').addEventListener('click', () => handlers.onCamera());
   muteBtn.addEventListener('click', () => handlers.onMute());
-  rootEl.querySelector('#btnPause').addEventListener('click', () => handlers.onPause());
+  $('btnPause').addEventListener('click', () => handlers.onPause());
 
-  let lastItemKey = '';
-  let lastBannerSig = '';
+  let lastItemKey = '', lastBannerSig = '';
 
   function update(state, trackName, muted) {
     const show = state.phase === PHASE.COUNTDOWN || state.phase === PHASE.RACING || state.phase === PHASE.PAUSED;
     layer.hidden = !show;
     if (!show) return;
-
-    const player = state.karts.find((k) => k.isPlayer) || state.karts[0];
-    if (!player) return;
-
-    posEl.textContent = ordinal(player.place);
-    lapEl.textContent = `${Math.min(state.totalLaps, player.lap + 1)}/${state.totalLaps}`;
+    const p = state.karts.find((k) => k.isPlayer) || state.karts[0];
+    if (!p) return;
+    posEl.textContent = ordinal(p.place);
+    lapEl.textContent = `${Math.min(state.totalLaps, p.lap + 1)}/${state.totalLaps}`;
     timeEl.textContent = formatRaceTime(state.raceTime);
     trackNameEl.textContent = trackName;
-    speedEl.textContent = String(Math.max(0, Math.round(Math.abs(player.speed) * RACE_SPEED_DISPLAY_SCALE)));
+    speedEl.textContent = String(Math.max(0, Math.round(Math.abs(p.speed) * RACE_SPEED_DISPLAY_SCALE)));
     muteBtn.dataset.muted = muted ? 'true' : 'false';
 
-    const itemKey = player.item || 'empty';
+    const itemKey = p.item || 'empty';
     if (itemKey !== lastItemKey) {
       lastItemKey = itemKey;
       itemIcon.innerHTML = ITEM_SVGS[itemKey] || ITEM_SVGS.empty;
-      itemName.textContent = player.item ? ITEM_LABELS[player.item].toUpperCase() : 'NO ITEM';
-      itemBtn.dataset.hasItem = player.item ? 'true' : 'false';
+      itemName.textContent = p.item ? ITEM_LABELS[p.item].toUpperCase() : 'NO ITEM';
+      itemBtn.dataset.hasItem = p.item ? 'true' : 'false';
     }
 
-    const ratio = player.boostTimer > 0
-      ? Math.min(1, player.boostTimer / 1.4)
-      : Math.min(1, player.driftCharge / GLAZE_OVERHEAT_SEC);
+    const ratio = p.boostTimer > 0 ? Math.min(1, p.boostTimer / 1.4) : Math.min(1, p.driftCharge / GLAZE_OVERHEAT_SEC);
     glazeFill.style.transform = `scaleX(${ratio.toFixed(3)})`;
-    let stateLabel = 'READY';
-    let barColor = GLAZE_COLORS[0];
-    if (player.spinTimer > 0) {
-      stateLabel = 'SPIN 1×';
-      barColor = GLAZE_COLORS.burn;
-    } else if (player.boostTimer > 0) {
-      stateLabel = 'SURGE!';
-      barColor = '#F97316';
-    } else if (player.driftTier > 0) {
-      stateLabel = `TIER ${player.driftTier}`;
-      barColor = GLAZE_COLORS[player.driftTier];
-    } else if (player.drifting) {
-      stateLabel = 'HEATING';
-      barColor = '#38BDF8';
-    }
-    glazeState.textContent = stateLabel;
-    glazeFill.style.backgroundColor = barColor;
+    let label = 'READY', col = GLAZE_COLORS[0];
+    if (p.spinTimer > 0) { label = 'SPIN 1×'; col = GLAZE_COLORS.burn; }
+    else if (p.boostTimer > 0) { label = 'SURGE!'; col = '#F97316'; }
+    else if (p.driftTier > 0) { label = `TIER ${p.driftTier}`; col = GLAZE_COLORS[p.driftTier]; }
+    else if (p.drifting) { label = 'HEATING'; col = '#38BDF8'; }
+    glazeState.textContent = label; glazeFill.style.backgroundColor = col;
 
-    if (state.phase === PHASE.COUNTDOWN) {
-      countdownEl.hidden = false;
-      countdownEl.textContent = String(Math.max(1, Math.ceil(state.countdownTimer)));
-    } else {
-      countdownEl.hidden = true;
-    }
+    countdownEl.hidden = state.phase !== PHASE.COUNTDOWN;
+    if (!countdownEl.hidden) countdownEl.textContent = String(Math.max(1, Math.ceil(state.countdownTimer)));
 
     const sig = state.wrongWay ? 'WRONG' : state.banners.map((b) => `${b.id}:${b.text}`).join('|');
     if (sig !== lastBannerSig) {
       lastBannerSig = sig;
-      if (state.wrongWay) {
-        bannersEl.innerHTML = `<div class="hud-banner tone-danger">WRONG WAY</div>`;
-      } else {
-        bannersEl.innerHTML = state.banners
-          .slice(-1)
-          .map((b) => `<div class="hud-banner tone-${b.tone}">${b.text}</div>`)
-          .join('');
-      }
+      bannersEl.innerHTML = state.wrongWay
+        ? `<div class="hud-banner tone-danger">WRONG WAY</div>`
+        : state.banners.slice(-1).map((b) => `<div class="hud-banner tone-${b.tone}">${b.text}</div>`).join('');
     }
   }
-
   return { update, minimapCanvas };
 }

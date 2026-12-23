@@ -22,7 +22,7 @@ export function runUntilPlayerFinishes(state, world, rng, maxTicks = 60 * 180) {
   return maxTicks;
 }
 
-export function prepareShotState(shotName, state, world, rng) {
+export function prepareShotState(shotName, state, world, rng, onTick = null) {
   if (shotName === 'grid') {
     state.phase = PHASE.COUNTDOWN;
     state.countdownTimer = 2.4;
@@ -31,51 +31,38 @@ export function prepareShotState(shotName, state, world, rng) {
   }
 
   if (shotName === 'action') {
-    // Advance real physics into a lively mid-race drifting pack with rivals and active items visible.
     state.phase = PHASE.RACING;
     for (let i = 0; i < 60 * 14; i++) {
-      stepRaceSimulation(state, world, rng, null, FIXED_DT, null, {
-        playerAutopilot: true,
-      });
+      stepRaceSimulation(state, world, rng, null, FIXED_DT, null, { playerAutopilot: true });
+      if (onTick && i % 2 === 0) onTick(state, i);
       if (state.phase === PHASE.FINISHED) break;
-      const player = state.karts.find((k) => k.isPlayer);
-      if (!player) continue;
-      const rivalsAhead = state.karts.filter(
-        (k) => !k.isPlayer && k.totalProgress > player.totalProgress && k.totalProgress - player.totalProgress < 0.075,
-      ).length;
-      if (i > 60 * 2.5 && player.drifting && player.driftTier >= 1 && rivalsAhead >= 2) {
-        if (player.item || i > 60 * 7) break;
+      const p = state.karts.find((k) => k.isPlayer);
+      if (!p) continue;
+      const rivalsAhead = state.karts.filter((k) => !k.isPlayer && k.totalProgress > p.totalProgress && k.totalProgress - p.totalProgress < 0.085).length;
+      if (i > 60 * 2.5 && p.drifting && p.driftTier >= 1 && rivalsAhead >= 2) {
+        if (p.item && (rivalsAhead >= 3 || i > 60 * 5.2)) break;
+        if (i > 60 * 7) break;
       }
     }
     return;
   }
 
   if (shotName === 'item') {
-    // Advance real physics until a kart is mid-boost or mid-spin / projectile active.
     state.phase = PHASE.RACING;
     for (let i = 0; i < 60 * 90; i++) {
-      stepRaceSimulation(state, world, rng, null, FIXED_DT, null, {
-        playerAutopilot: true,
-      });
-      const player = state.karts.find((k) => k.isPlayer);
+      stepRaceSimulation(state, world, rng, null, FIXED_DT, null, { playerAutopilot: true });
+      if (onTick && i % 2 === 0) onTick(state, i);
+      const p = state.karts.find((k) => k.isPlayer);
       const anySpin = state.karts.some((k) => !k.isPlayer && k.spinTimer > 0.15);
-      const hasProj = state.projectiles.length > 0;
-      if (player && (player.onShortcut || (anySpin && hasProj) || (player.boostTimer > 0.2 && hasProj))) {
-        break;
-      }
+      if (p && (p.onShortcut || (anySpin && state.projectiles.length > 0) || (p.boostTimer > 0.2 && state.projectiles.length > 0))) break;
     }
     return;
   }
 
   if (shotName === 'finish') {
-    // Run the full 3-lap race with real physics until the player crosses the finish line.
     state.phase = PHASE.RACING;
     runUntilPlayerFinishes(state, world, rng, 60 * 240);
-    // Keep total laps accurate if somehow capped.
-    if (state.phase !== PHASE.FINISHED && state.results) {
-      state.phase = PHASE.FINISHED;
-    }
-    return;
+    if (state.phase !== PHASE.FINISHED && state.results) state.phase = PHASE.FINISHED;
   }
 }
 
